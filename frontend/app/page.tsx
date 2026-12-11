@@ -3,6 +3,14 @@ import Link from "next/link";
 
 const features = [
   {
+    title: "Threat Intelligence Scanner",
+    description:
+      "Analyze suspicious URLs, emails and files using explainable security indicators and static risk analysis.",
+    href: "/threat-scanner",
+    icon: "\uD83D\uDD0D",
+    status: "Available",
+  },
+  {
     title: "Phishing & Link Detection",
     description:
       "Analyze suspicious URLs using security rules, OpenPhish threat intelligence, machine learning and domain reputation.",

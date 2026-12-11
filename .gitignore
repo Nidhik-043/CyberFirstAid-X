@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Preserve frontend application source libraries
+!/frontend/lib/
+!/frontend/lib/**
