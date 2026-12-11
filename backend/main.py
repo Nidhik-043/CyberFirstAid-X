@@ -55,6 +55,16 @@ app.add_middleware(
 app.include_router(emergency_router)
 
 
+# Member 1: Static threat intelligence routes
+if __package__:
+    from .threat_detection_api import router as threat_detection_router
+else:
+    from threat_detection_api import router as threat_detection_router
+
+app.include_router(threat_detection_router)
+
+
+
 # Information expected from the user
 class IncidentRequest(BaseModel):
     description: str = Field(..., min_length=5, max_length=5000)

@@ -20,6 +20,7 @@ const privatePages = new Set([
   "/recovery-centre",
   "/reports-centre",
   "/response-centre",
+  "/threat-scanner",
 ]);
 
 export default function SessionGate({

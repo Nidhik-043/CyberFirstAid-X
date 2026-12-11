@@ -12,7 +12,7 @@ async function forward(request: Request, context: Context) {
 
   const permitted = [
     "platform", "assessment", "incidents",
-    "emergency", "recovery", "phishing"
+    "emergency", "recovery", "phishing", "threats"
   ];
 
   if (
@@ -34,7 +34,35 @@ async function forward(request: Request, context: Context) {
     );
   }
 
+  const scannerRequest = segments[0] === "threats";
+
+  if (scannerRequest) {
+    const allowed =
+      segments.length === 2 &&
+      (
+        (segments[1] === "health" && request.method === "GET") ||
+        (
+          ["url", "email", "file"].includes(segments[1]) &&
+          request.method === "POST"
+        )
+      );
+
+    if (!allowed) {
+      return NextResponse.json(
+        { detail: "Unknown scanner endpoint" },
+        { status: 404 }
+      );
+    }
+  }
+
   const token = await sessionToken();
+
+  if (scannerRequest && mutation && !token) {
+    return NextResponse.json(
+      { detail: "authentication_required" },
+      { status: 401, headers: { "Cache-Control": "no-store" } }
+    );
+  }
   const headers = new Headers();
 
   if (token) {
@@ -43,6 +71,19 @@ async function forward(request: Request, context: Context) {
 
   const contentType = request.headers.get("content-type");
   if (contentType) headers.set("Content-Type", contentType);
+
+  if (scannerRequest && segments[1] === "file") {
+    const filename = request.headers.get("x-filename");
+
+    if (!filename || filename.length > 255) {
+      return NextResponse.json(
+        { detail: "A valid filename is required." },
+        { status: 400 }
+      );
+    }
+
+    headers.set("X-Filename", filename);
+  }
 
   if (mutation) {
     headers.set("Origin", "http://localhost:3000");
@@ -53,10 +94,69 @@ async function forward(request: Request, context: Context) {
   const url = `${BACKEND}/api/${segments.map(encodeURIComponent).join("/")}${query}`;
 
   try {
+    let body: ArrayBuffer | undefined;
+
+    if (mutation && scannerRequest) {
+      const limit =
+        segments[1] === "file" ? 10 * 1024 * 1024 : 2 * 1024 * 1024;
+
+      const declared = request.headers.get("content-length");
+
+      if (
+        declared !== null &&
+        (!/^\d+$/.test(declared) || Number(declared) > limit)
+      ) {
+        return NextResponse.json(
+          { detail: "Invalid or oversized scanner request." },
+          { status: 413 }
+        );
+      }
+
+      const reader = request.body?.getReader();
+      const chunks: Uint8Array[] = [];
+      let total = 0;
+
+      if (reader) {
+        try {
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+
+            total += value.byteLength;
+
+            if (total > limit) {
+              await reader.cancel();
+
+              return NextResponse.json(
+                { detail: "Scanner request exceeds the size limit." },
+                { status: 413 }
+              );
+            }
+
+            chunks.push(value);
+          }
+        } finally {
+          reader.releaseLock();
+        }
+      }
+
+      const combined = new Uint8Array(total);
+      let offset = 0;
+
+      for (const chunk of chunks) {
+        combined.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+
+      body = combined.buffer;
+    } else if (mutation) {
+      body = await request.arrayBuffer();
+    }
+
     const response = await fetch(url, {
       method: request.method,
       headers,
-      body: mutation ? await request.arrayBuffer() : undefined,
+      body,
       cache: "no-store",
       redirect: "error",
     });

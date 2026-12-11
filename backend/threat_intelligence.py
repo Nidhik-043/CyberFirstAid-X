@@ -83,14 +83,14 @@ class UnifiedThreatIntelligence:
         )
         return [row for row in rows if self._matches(row, query)]
 
-    def ingest(self, payload, *, authorize):
+    def ingest(self, payload, *, authorize, principal=None):
         """Validate and persist a single finding atomically."""
         with authorized_transaction(
             authorize, db_engine=self.db_engine
         ) as session:
             validated = detection_result_adapter.validate_python(payload)
 
-            row, created = create_detection(session, validated)
+            row, created = create_detection(session, validated, principal=principal)
 
             return {
                 "schema_version": "1.0",

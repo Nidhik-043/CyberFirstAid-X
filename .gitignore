@@ -243,3 +243,13 @@ __marimo__/
 
 # Private authenticated records
 /frontend/private_owned_records/
+
+# Track authenticated frontend server source
+!/frontend/lib/session-server.ts
+
+# Protect private records and local secrets
+/frontend/private_owned_records/
+/frontend/private_evidence/
+/frontend/private_incidents/
+/frontend/.env*
+/backend/.env*
