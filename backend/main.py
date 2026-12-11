@@ -32,6 +32,20 @@ app = FastAPI(title="CyberFirstAid Backend")
 # Register phishing detection endpoints
 app.include_router(phishing_router)
 
+from backend.ransomware.routes import router as ransomware_router
+app.include_router(ransomware_router)
+
+from backend.ransomware.live_routes import router as live_ransomware_router
+from backend.ransomware.live_monitor import live_monitor
+
+app.include_router(live_ransomware_router)
+
+
+@app.on_event("shutdown")
+def shutdown_live_monitor():
+    live_monitor.stop()
+
+
 # Allow the frontend to communicate with the backend
 app.add_middleware(
     CORSMiddleware,
