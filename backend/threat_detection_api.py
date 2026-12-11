@@ -7,7 +7,7 @@ from backend.threat_intelligence import UnifiedThreatIntelligence
 from backend.request_authorization import current_principal
 from backend.platform_repository import RepositoryError
 
-from ai_module.url_intelligence import analyze_url
+from backend.unified_url_scanner import analyze_unified_url
 from ai_module.email_intelligence import analyze_email
 from ai_module.file_intelligence import analyze_file, MAX_FILE_SIZE
 
@@ -83,7 +83,7 @@ def health():
 @router.post("/url")
 def scan_url(payload: URLRequest):
     try:
-        return success_response(analyze_url(payload.url))
+        return success_response(analyze_unified_url(payload.url))
     except ValueError as exc:
         raise HTTPException(
             status_code=400,

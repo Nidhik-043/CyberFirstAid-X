@@ -142,6 +142,8 @@ async def ownership_boundary(request, call_next):
 
     private_path = (
         (path.startswith("/api/threats/") and path != "/api/threats/health")
+        or path == "/api/ransomware"
+        or path.startswith("/api/ransomware/")
         or path == "/api/assessment"
         or path == "/api/incidents"
         or path.startswith("/api/incidents/")

@@ -3,10 +3,12 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
+import WorkspaceSidebar from "./WorkspaceSidebar";
 
 type Session = {
   active: boolean;
   session_type?: string;
+  display_name?: string;
 };
 
 const privatePages = new Set([
@@ -21,6 +23,7 @@ const privatePages = new Set([
   "/reports-centre",
   "/response-centre",
   "/threat-scanner",
+  "/ransomware",
 ]);
 
 export default function SessionGate({
@@ -70,8 +73,9 @@ export default function SessionGate({
       }
 
       sessionStorage.removeItem("cyberfirstaid_assessment");
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- Discard private workspace state after logout.
-      window.location.assign("/");
+      sessionStorage.removeItem("cfa_active_assessed_incident");
+
+      window.location.assign(new URL("/account", window.location.origin).toString());
     } catch {
       setError("Logout failed. Please retry.");
     }
@@ -106,26 +110,12 @@ export default function SessionGate({
   }
 
   return (
-    <>
-      <div className="flex flex-wrap items-center justify-end gap-4 border-b border-slate-800 bg-slate-950 px-6 py-3 text-sm text-white">
-        {session?.active ? (
-          <>
-            <span className="text-cyan-300">
-              {session.session_type === "guest" ? "Guest session" : "Signed in"}
-            </span>
-            <Link href="/dashboard">Dashboard</Link>
-            <button onClick={() => void logout()}>
-              Logout
-            </button>
-          </>
-        ) : (
-          <Link href="/account" className="font-semibold text-cyan-300">
-            Login / Register
-          </Link>
-        )}
-        {error && <span className="text-amber-300">{error}</span>}
-      </div>
+    <WorkspaceSidebar
+      session={session}
+      error={error}
+      logout={logout}
+    >
       {children}
-    </>
+    </WorkspaceSidebar>
   );
 }

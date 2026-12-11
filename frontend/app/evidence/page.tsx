@@ -14,6 +14,7 @@ type EvidenceFile = {
 };
 
 type IncidentOption = {
+  canonicalIncidentId?: number | null;
   id: string;
   incidentType: string;
   incidentDate: string;
@@ -90,7 +91,62 @@ useEffect(() => {
         const response = await fetch("/api/incidents");
         if (!response.ok) throw new Error("Unable to load incidents");
         const result = await response.json();
-        setIncidents(result.incidents || []);
+        const legacyReports: IncidentOption[] =
+          result.incidents || [];
+
+        const managedResponse = await fetch(
+          "/api/backend/platform/incidents?mode=actual",
+          { cache: "no-store" }
+        );
+
+        if (!managedResponse.ok) {
+          throw new Error("Unable to load managed incidents");
+        }
+
+        const managedData = await managedResponse.json();
+
+        const managedIncidents: IncidentOption[] = (
+          managedData.items || []
+        ).map((item: {
+          id: number;
+          category: string;
+          title: string;
+          created_at: string;
+          status: string;
+        }) => ({
+          id: `managed-${item.id}`,
+          canonicalIncidentId: item.id,
+          incidentType: `${item.category} - ${item.title.slice(0, 65)}`,
+          incidentDate: item.created_at.slice(0, 10),
+          status: item.status,
+        }));
+
+        const unlinkedReports = legacyReports.filter(
+          (item) => item.canonicalIncidentId == null
+        );
+
+        const available = [
+          ...managedIncidents,
+          ...unlinkedReports,
+        ];
+
+        setIncidents(available);
+
+        const params = new URLSearchParams(window.location.search);
+
+        const preferredId =
+          params.get("managed_id") ||
+          params.get("incident_id") ||
+          sessionStorage.getItem("cfa_active_assessed_incident");
+
+        const preferred = available.find(
+          (item) =>
+            String(item.canonicalIncidentId) === preferredId
+        );
+
+        if (preferred) {
+          setSelectedIncidentId(preferred.id);
+        }
       } catch (loadError) {
         console.error("Incident loading error:", loadError);
         setError("Unable to load incident list. Please refresh the page.");

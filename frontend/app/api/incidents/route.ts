@@ -1,3 +1,4 @@
+import { verifyManagedIncident } from "../../../lib/incident-link";
 import { ownerDirectory, trustedOrigin } from "../../../lib/session-server";
 import { NextResponse } from "next/server";
 import { randomUUID } from "crypto";
@@ -83,7 +84,24 @@ export async function POST(request: Request) {
 
     const id = `CFA-${randomUUID().slice(0, 8).toUpperCase()}`;
 
+    const canonicalIncidentId = body.canonicalIncidentId ?? null;
+
+    if (canonicalIncidentId !== null) {
+      if (
+        typeof canonicalIncidentId !== "number" ||
+        !Number.isSafeInteger(canonicalIncidentId) ||
+        canonicalIncidentId <= 0 ||
+        !(await verifyManagedIncident(canonicalIncidentId))
+      ) {
+        return NextResponse.json(
+          { error: "Managed incident not found or access denied" },
+          { status: 404 }
+        );
+      }
+    }
+
     const incident = {
+      canonicalIncidentId,
       id,
       incidentType: body.incidentType,
       description: body.description.trim(),

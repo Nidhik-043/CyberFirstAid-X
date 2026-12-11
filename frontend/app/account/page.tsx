@@ -44,6 +44,7 @@ export default function AccountPage() {
         setMessage("Account created. Please sign in.");
       } else {
         sessionStorage.removeItem("cyberfirstaid_assessment");
+      sessionStorage.removeItem("cfa_active_assessed_incident");
         // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- Reset private workspace state after authentication.
         window.location.assign("/dashboard");
       }

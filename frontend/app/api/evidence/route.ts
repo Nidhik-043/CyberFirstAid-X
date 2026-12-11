@@ -1,3 +1,4 @@
+import { verifyManagedIncident } from "../../../lib/incident-link";
 import { ownerDirectory, trustedOrigin } from "../../../lib/session-server";
 import { NextResponse } from "next/server";
 import { createHash, randomUUID } from "crypto";
@@ -26,8 +27,26 @@ export async function POST(request: Request) {
     const formData = await request.formData();
     const file = formData.get("file");
     const incidentId = formData.get("incidentId");
+    let canonicalIncidentId: number | null = null;
 
-    if (incidentId !== null && incidentId !== "") {
+    const managedSelection =
+      typeof incidentId === "string" &&
+      /^managed-[1-9][0-9]*$/.test(incidentId);
+
+    if (managedSelection) {
+      canonicalIncidentId = Number(
+        String(incidentId).slice("managed-".length)
+      );
+
+      if (!(await verifyManagedIncident(canonicalIncidentId))) {
+        return NextResponse.json(
+          { error: "Managed incident not found or access denied" },
+          { status: 404 }
+        );
+      }
+    }
+
+    if (!managedSelection && incidentId !== null && incidentId !== "") {
       if (
         typeof incidentId !== "string" ||
         !/^CFA-[A-F0-9]{8}$/.test(incidentId)
@@ -46,7 +65,24 @@ export async function POST(request: Request) {
       );
 
       try {
-        await readFile(incidentPath, "utf8");
+        const report = JSON.parse(
+          await readFile(incidentPath, "utf8")
+        );
+
+        if (
+          typeof report.canonicalIncidentId === "number" &&
+          Number.isSafeInteger(report.canonicalIncidentId) &&
+          report.canonicalIncidentId > 0
+        ) {
+          if (!(await verifyManagedIncident(report.canonicalIncidentId))) {
+            return NextResponse.json(
+              { error: "Linked incident is unavailable" },
+              { status: 404 }
+            );
+          }
+
+          canonicalIncidentId = report.canonicalIncidentId;
+        }
       } catch {
         return NextResponse.json(
           { error: "Selected incident was not found" },
@@ -106,6 +142,7 @@ export async function POST(request: Request) {
       uploadedAt: new Date().toISOString(),
       status: "UPLOADED",
       incidentId: incidentId || null,
+      canonicalIncidentId,
     };
 
     await writeFile(

@@ -244,10 +244,19 @@ class IncidentManagementService:
         with authorized_transaction(
             authorize,
             db_engine=self.db_engine,
-            write=False,
+            write=True,
         ) as session:
 
             scope = IncidentScope.model_validate(payload)
+
+            if scope.mode == "actual":
+                from backend.request_authorization import current_principal
+                from backend.assessed_incident_integration import register_owned_assessments
+
+                principal = current_principal.get()
+
+                if principal is not None:
+                    register_owned_assessments(session, principal)
 
             if (
                 type(offset) is not int

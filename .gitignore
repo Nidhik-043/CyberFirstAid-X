@@ -253,3 +253,4 @@ __marimo__/
 /frontend/private_incidents/
 /frontend/.env*
 /backend/.env*
+!/frontend/lib/incident-link.ts

@@ -12,7 +12,7 @@ async function forward(request: Request, context: Context) {
 
   const permitted = [
     "platform", "assessment", "incidents",
-    "emergency", "recovery", "phishing", "threats"
+    "emergency", "recovery", "phishing", "threats", "ransomware"
   ];
 
   if (
@@ -32,6 +32,37 @@ async function forward(request: Request, context: Context) {
       { error: "Origin rejected" },
       { status: 403 }
     );
+  }
+
+  const ransomwareRequest = segments[0] === "ransomware";
+
+  if (ransomwareRequest) {
+    const standard = segments.length === 2 && (
+      (segments[1] === "guidance" && request.method === "GET") ||
+      (["simulate", "analyse-file", "recover"].includes(segments[1]) &&
+        request.method === "POST")
+    );
+
+    const live = segments[1] === "live" && (
+      (segments.length === 3 && (
+        (segments[2] === "status" && request.method === "GET") ||
+        (["start", "stop"].includes(segments[2]) &&
+          request.method === "POST")
+      )) ||
+      (segments.length === 4 &&
+        segments[2] === "test" &&
+        ["normal", "suspicious"].includes(segments[3]) &&
+        request.method === "POST")
+    );
+
+    const allowed = standard || live;
+
+    if (!allowed) {
+      return NextResponse.json(
+        { detail: "Unknown ransomware endpoint" },
+        { status: 404 }
+      );
+    }
   }
 
   const scannerRequest = segments[0] === "threats";
@@ -57,7 +88,7 @@ async function forward(request: Request, context: Context) {
 
   const token = await sessionToken();
 
-  if (scannerRequest && mutation && !token) {
+  if ((ransomwareRequest || (scannerRequest && mutation)) && !token) {
     return NextResponse.json(
       { detail: "authentication_required" },
       { status: 401, headers: { "Cache-Control": "no-store" } }
@@ -96,9 +127,9 @@ async function forward(request: Request, context: Context) {
   try {
     let body: ArrayBuffer | undefined;
 
-    if (mutation && scannerRequest) {
+    if (mutation && (scannerRequest || ransomwareRequest)) {
       const limit =
-        segments[1] === "file" ? 10 * 1024 * 1024 : 2 * 1024 * 1024;
+        ["file", "analyse-file"].includes(segments[1]) ? 10 * 1024 * 1024 : 2 * 1024 * 1024;
 
       const declared = request.headers.get("content-length");
 

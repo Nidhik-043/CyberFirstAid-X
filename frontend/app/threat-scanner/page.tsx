@@ -26,6 +26,28 @@ type ScanResult = {
   sha256?: string;
   size_bytes?: number;
   finding_id?: string;
+  enhanced_analysis?: {
+    status: string;
+    heuristic_score: number;
+    production_score: number | null;
+    classification?: string;
+    rule_based_score?: number;
+    threat_intelligence?: {
+      matched?: boolean;
+      feed_available?: boolean;
+    };
+    machine_learning?: {
+      model_available?: boolean;
+      phishing_score?: number;
+    };
+    domain_reputation?: {
+      database_available?: boolean;
+      reputation?: string;
+      tranco_rank?: number | null;
+    };
+    decision_reasons?: string[];
+    recommendations?: string[];
+  };
 };
 
 const API_BASE = "/api/backend";
@@ -293,7 +315,7 @@ export default function ThreatScannerPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="rounded-xl bg-slate-950 p-5">
                 <p className="text-sm text-slate-400">
-                  Heuristic risk score
+                  Detection risk score
                 </p>
                 <p className={`mt-2 text-4xl font-bold ${severityColor}`}>
                   {result.risk_score}/100
@@ -323,6 +345,105 @@ export default function ThreatScannerPage() {
               {result.sha256 && <p>SHA-256: {result.sha256}</p>}
             </div>
 
+            {result.enhanced_analysis && (
+              <section className="mt-6 rounded-xl border border-cyan-800 bg-slate-950 p-5">
+                <h3 className="text-xl font-bold text-cyan-300">
+                  Unified URL Intelligence
+                </h3>
+
+                {result.enhanced_analysis.status !== "completed" ? (
+                  <p className="mt-3 text-amber-300">
+                    Four-layer analysis unavailable. Structural analysis
+                    was completed successfully.
+                  </p>
+                ) : (
+                  <>
+                    <p className="mt-3 text-sm text-slate-300">
+                      Production classification: {result.enhanced_analysis.classification ?? "Unreported"}
+                    </p>
+
+                    <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                      <div className="rounded-lg bg-slate-900 p-4">
+                        <p className="text-sm text-slate-400">URL deception analysis</p>
+                        <p className="mt-2 text-2xl font-bold text-cyan-300">
+                          {result.enhanced_analysis.heuristic_score}/100
+                        </p>
+                      </div>
+
+                      <div className="rounded-lg bg-slate-900 p-4">
+                        <p className="text-sm text-slate-400">Four-layer engine</p>
+                        <p className="mt-2 text-2xl font-bold text-cyan-300">
+                          {result.enhanced_analysis.production_score}/100
+                        </p>
+                      </div>
+
+                      <div className="rounded-lg bg-slate-900 p-4">
+                        <p className="font-semibold">Rule-Based Detection</p>
+                        <p className="mt-2 text-sm text-slate-400">
+                          Score: {result.enhanced_analysis.rule_based_score ?? "Unavailable"}
+                        </p>
+                      </div>
+
+                      <div className="rounded-lg bg-slate-900 p-4">
+                        <p className="font-semibold">OpenPhish Intelligence</p>
+                        <p className="mt-2 text-sm text-slate-400">
+                          {result.enhanced_analysis.threat_intelligence?.feed_available
+                            ? result.enhanced_analysis.threat_intelligence?.matched
+                              ? "Local feed match detected"
+                              : "No local feed match"
+                            : "Feed unavailable"}
+                        </p>
+                      </div>
+
+                      <div className="rounded-lg bg-slate-900 p-4">
+                        <p className="font-semibold">Random Forest</p>
+                        <p className="mt-2 text-sm text-slate-400">
+                          {result.enhanced_analysis.machine_learning?.model_available
+                            ? "Model available"
+                            : "Model unavailable"}
+                        </p>
+                        {result.enhanced_analysis.machine_learning?.phishing_score !== undefined && (
+                          <p className="mt-2 text-sm">
+                            Model score: {result.enhanced_analysis.machine_learning.phishing_score}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="rounded-lg bg-slate-900 p-4">
+                        <p className="font-semibold">Tranco Domain Reputation</p>
+                        <p className="mt-2 text-sm text-slate-400">
+                          {result.enhanced_analysis.domain_reputation?.reputation ?? "Unavailable"}
+                        </p>
+                      </div>
+                    </div>
+
+                    <p className="mt-4 text-xs text-slate-400">
+                      Combined score uses the higher available detector score.
+                      Individual indicator weights are not added together
+                      across the two engines.
+                    </p>
+
+                    {(result.enhanced_analysis.decision_reasons ?? []).map((reason, index) => (
+                      <p key={index} className="mt-2 text-sm text-slate-300">
+                        {reason}
+                      </p>
+                    ))}
+
+                    {(result.enhanced_analysis.recommendations ?? []).length > 0 && (
+                      <div className="mt-5">
+                        <h4 className="font-semibold">Recommended actions</h4>
+                        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-300">
+                          {result.enhanced_analysis.recommendations?.map((action, index) => (
+                            <li key={index}>{action}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </>
+                )}
+              </section>
+            )}
+
             <h3 className="mb-3 mt-7 text-lg font-semibold">
               Detected indicators
             </h3>
@@ -346,7 +467,7 @@ export default function ThreatScannerPage() {
                       {indicator.explanation}
                     </p>
                     <p className="mt-2 text-xs text-slate-400">
-                      Risk contribution: +{indicator.weight}
+                      Structural indicator weight: +{indicator.weight}
                     </p>
                   </div>
                 ))}

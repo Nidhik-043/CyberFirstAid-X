@@ -44,9 +44,29 @@ export async function GET(
 
     const data = await response.json();
 
+    let displayName: string | undefined;
+
+    if (data.session_type === "user") {
+      const profile = await fetch(`${BACKEND}/api/auth/me`, {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+      });
+
+      if (!profile.ok) {
+        return reply({ active: false });
+      }
+
+      const account = await profile.json();
+
+      if (typeof account.display_name === "string") {
+        displayName = account.display_name;
+      }
+    }
+
     return reply({
       active: true,
       session_type: data.session_type,
+      display_name: displayName,
     });
   } catch {
     return reply({ error: "Backend unavailable" }, 503);

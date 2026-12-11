@@ -12,6 +12,7 @@ type IncidentQuestion = {
 };
 
 type IncidentReport = {
+  canonicalIncidentId?: number | null;
   id: string;
   incidentType: string;
   incidentDate: string;
@@ -22,6 +23,7 @@ type IncidentReport = {
 };
 
 type ReportEvidence = {
+  canonicalIncidentId?: number | null;
   incidentId: string | null;
   originalName: string;
   id: string;
@@ -108,28 +110,6 @@ export default function ReportIncident() {
     setIncidentId("");
 
     try {
-      const incidentResponse = await fetch("/api/incidents", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          incidentType,
-          description: description.trim(),
-          incidentDate,
-          isOngoing: isOngoing === "not_sure" ? "unsure" : isOngoing,
-        }),
-      });
-
-      const incidentResult = await incidentResponse.json();
-
-      if (!incidentResponse.ok) {
-        throw new Error(
-          incidentResult.error || "Unable to save the incident report."
-        );
-      }
-
-      setIncidentId(incidentResult.id);
-      setSubmitted(true);
-
       const assessmentResponse = await fetch(
         "/api/backend/assessment",
         {
@@ -148,9 +128,44 @@ export default function ReportIncident() {
         throw new Error(
           typeof assessmentData.detail === "string"
             ? assessmentData.detail
-            : "Incident saved, but AI assessment could not be completed."
+            : "AI assessment could not be completed."
         );
       }
+
+      if (
+        !Number.isSafeInteger(assessmentData.incident_id) ||
+        assessmentData.incident_id <= 0
+      ) {
+        throw new Error("Assessment did not return a valid incident ID.");
+      }
+
+      const incidentResponse = await fetch("/api/incidents", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          canonicalIncidentId: assessmentData.incident_id,
+          incidentType,
+          description: description.trim(),
+          incidentDate,
+          isOngoing: isOngoing === "not_sure" ? "unsure" : isOngoing,
+        }),
+      });
+
+      const incidentResult = await incidentResponse.json();
+
+      if (!incidentResponse.ok) {
+        throw new Error(
+          incidentResult.error || "Unable to save the incident report."
+        );
+      }
+
+      setIncidentId(incidentResult.id);
+      setSubmitted(true);
+
+      sessionStorage.setItem(
+        "cfa_active_assessed_incident",
+        String(assessmentData.incident_id)
+      );
 
       sessionStorage.setItem(
         "cyberfirstaid_assessment",
@@ -200,7 +215,12 @@ export default function ReportIncident() {
       }
 
       const linkedEvidence = (evidenceData.evidence || []).filter(
-        (item) => item.incidentId === incidentId
+        (item) =>
+          item.incidentId === incidentId ||
+          (
+            incident.canonicalIncidentId != null &&
+            item.canonicalIncidentId === incident.canonicalIncidentId
+          )
       );
 
       const report = [
@@ -208,6 +228,7 @@ export default function ReportIncident() {
         "======================================",
         "",
         `Incident ID: ${incident.id}`,
+        `Common Incident ID: ${incident.canonicalIncidentId ?? "Not linked"}`,
         `Incident Type: ${String(incident.incidentType).replace(/_/g, " ")}`,
         `Incident Date: ${incident.incidentDate}`,
         `Status: ${incident.status}`,

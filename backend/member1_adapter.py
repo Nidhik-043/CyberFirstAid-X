@@ -1,4 +1,4 @@
-﻿"""Convert trusted Member 1 static scanner results into shared findings."""
+"""Convert trusted Member 1 static scanner results into shared findings."""
 
 from datetime import datetime, timezone
 from uuid import uuid4
@@ -105,6 +105,37 @@ def adapt_member1_result(result, *, observed_at=None):
             "evidence_ids": [],
         })
 
+    limitations = LIMITATIONS[module].copy()
+    detector_name = module
+    detector_version = "1.0"
+
+    enhanced = result.get("enhanced_analysis")
+
+    if module == "url_intelligence" and isinstance(enhanced, dict):
+        detector_name = "unified_url_scanner"
+        detector_version = "1.0"
+
+        if enhanced.get("status") == "completed":
+            limitations = [
+                "LOCAL_INTELLIGENCE_AVAILABILITY_VARIES",
+                "NO_LIVE_WEBSITE_INSPECTION",
+                "NO_REDIRECT_RESOLUTION",
+                "HEURISTIC_SCORE_NOT_PROBABILITY",
+                "LOW_RISK_NOT_SAFETY_GUARANTEE",
+            ]
+
+            intelligence = enhanced.get("threat_intelligence") or {}
+
+            if intelligence.get("matched") is True:
+                indicators.append({
+                    "code": "local_phishing_feed_match",
+                    "source_layer": "threat_intelligence",
+                    "explanation": "Local phishing feed reported a match.",
+                    "evidence_ids": [],
+                })
+        else:
+            limitations.append("FOUR_LAYER_ANALYSIS_UNAVAILABLE")
+
     identifier = uuid4().hex
     now = datetime.now(timezone.utc)
 
@@ -113,8 +144,8 @@ def adapt_member1_result(result, *, observed_at=None):
         "result_id": "m1-" + identifier,
         "idempotency_key": "m1-" + identifier,
         "detector": {
-            "name": module,
-            "version": "1.0",
+            "name": detector_name,
+            "version": detector_version,
             "run_id": "run-" + identifier,
         },
         "category": category,
@@ -136,7 +167,7 @@ def adapt_member1_result(result, *, observed_at=None):
         },
         "indicators": indicators,
         "evidence": [],
-        "limitations": LIMITATIONS[module].copy(),
+        "limitations": limitations,
         "incident_id": None,
     }
 

@@ -31,13 +31,26 @@ from backend.phishing_api import router as phishing_router
 @asynccontextmanager
 async def lifespan(_app):
     initialize_database()
-    yield
+    try:
+        yield
+    finally:
+        from backend.ransomware.secure_monitor import stop_all
+        stop_all()
 
 
 app = FastAPI(title="CyberFirstAid Backend", lifespan=lifespan)
 
 # Register phishing detection endpoints
 app.include_router(phishing_router)
+
+# Member 2: Authenticated ransomware analysis and recovery demonstrations.
+from backend.ransomware.routes import router as ransomware_router
+
+app.include_router(ransomware_router)
+from backend.ransomware.secure_monitor import router as secure_monitor_router
+app.include_router(secure_monitor_router)
+
+
 
 # Allow the frontend to communicate with the backend
 app.add_middleware(
@@ -180,6 +193,11 @@ def analyse_incident(request: IncidentRequest):
         db.add(new_incident)
         db.flush()
         bind_incident(db, new_incident.id, principal)
+
+        from backend.assessed_incident_integration import register_assessed_incident
+
+        register_assessed_incident(db, new_incident, principal)
+
         db.commit()
         db.refresh(new_incident)
 
