@@ -1,4 +1,4 @@
-﻿from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone, timedelta
 
 
 def analyse_live_activity(events):
@@ -88,6 +88,6 @@ def analyse_live_activity(events):
         "modified_files": len(modified),
         "renamed_files": len(renamed),
         "suspicious_files": len(suspicious),
-        "monitoring_scope": "Dedicated sandbox only",
+        "monitoring_scope": events[-1].get("scope", "sandbox") if events else "none",
         "mode": "live"
     }

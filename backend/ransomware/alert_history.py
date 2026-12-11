@@ -1,4 +1,4 @@
-﻿from collections import deque
+from collections import deque
 from datetime import datetime, timezone
 from threading import Lock
 from uuid import uuid4
@@ -37,7 +37,7 @@ class AlertHistory:
                 "risk_score": result["risk_score"],
                 "risk_level": result["risk_level"],
                 "reasons": result["reasons"],
-                "scope": "Dedicated sandbox only",
+                "scope": events[-1].get("scope", "sandbox"),
                 "mode": "live"
             }
 

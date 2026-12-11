@@ -16,47 +16,51 @@ def run_safe_test(scenario):
         raise RuntimeError("A test is already running")
 
     try:
-        if not live_monitor.is_running():
-            raise RuntimeError("Start protection first")
+        with live_monitor.lifecycle_lock:
+            if live_monitor.mode != "sandbox":
+                raise RuntimeError("Safe tests require sandbox mode")
 
-        if (
-            not SANDBOX.is_dir()
-            or SANDBOX.is_symlink()
-            or SANDBOX.is_junction()
-        ):
-            raise RuntimeError("Unsafe sandbox folder")
+            if not live_monitor.is_running():
+                raise RuntimeError("Start protection first")
 
-        prefix = "safe_test_" + uuid4().hex
-        files = []
-        count = 1 if scenario == "normal" else 5
+            if (
+                not SANDBOX.is_dir()
+                or SANDBOX.is_symlink()
+                or SANDBOX.is_junction()
+            ):
+                raise RuntimeError("Unsafe sandbox folder")
 
-        for i in range(count):
-            file = SANDBOX / f"{prefix}_{i}.txt"
+            prefix = "safe_test_" + uuid4().hex
+            files = []
+            count = 1 if scenario == "normal" else 5
 
-            with file.open("x", encoding="utf-8") as handle:
-                handle.write("Harmless CyberFirstAid test content")
+            for i in range(count):
+                file = SANDBOX / f"{prefix}_{i}.txt"
 
-            files.append(file)
+                with file.open("x", encoding="utf-8") as handle:
+                    handle.write("Harmless CyberFirstAid test content")
 
-        time.sleep(1)
+                files.append(file)
 
-        for file in files:
-            with file.open("a", encoding="utf-8") as handle:
-                handle.write("\nSafe test modification")
-
-        if scenario == "suspicious":
             time.sleep(1)
 
-            for file in files[:3]:
-                file.rename(file.with_suffix(".demo_locked"))
-                time.sleep(0.5)
+            for file in files:
+                with file.open("a", encoding="utf-8") as handle:
+                    handle.write("\nSafe test modification")
 
-        return {
-            "success": True,
-            "scenario": scenario,
-            "message": "Safe activity test completed",
-            "files_created": count
-        }
+            if scenario == "suspicious":
+                time.sleep(1)
+
+                for file in files[:3]:
+                    file.rename(file.with_suffix(".demo_locked"))
+                    time.sleep(0.5)
+
+            return {
+                "success": True,
+                "scenario": scenario,
+                "message": "Safe activity test completed",
+                "files_created": count
+            }
 
     finally:
         test_lock.release()

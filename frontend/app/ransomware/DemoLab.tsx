@@ -53,6 +53,35 @@ type SimulationResult = {
   evidence_report: EvidenceReport;
 };
 
+
+function FileIcon({ locked = false }: { locked?: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={`mx-auto h-12 w-12 ${
+        locked ? "text-red-400" : "text-cyan-400"
+      }`}
+    >
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+      <path d="M14 2v6h6" />
+      {locked ? (
+        <>
+          <rect x="8" y="14" width="8" height="5" rx="1" />
+          <path d="M10 14v-2a2 2 0 0 1 4 0v2" />
+        </>
+      ) : (
+        <path d="M8 12h8M8 16h8" />
+      )}
+    </svg>
+  );
+}
+
 export default function DemoLab() {
   const [result, setResult] =
     useState<SimulationResult | null>(null);
@@ -128,6 +157,9 @@ export default function DemoLab() {
 
   const circumference = 2 * Math.PI * 52;
 
+  const virtualFiles = result?.simulation.events ?? [];
+
+
   return (
     <div className="space-y-6">
         <header className="pb-2">
@@ -153,11 +185,11 @@ export default function DemoLab() {
 
         <section className={panel}>
           <h2 className="text-xl font-semibold">
-            Run Behaviour Analysis
+            Virtual Ransomware Workspace
           </h2>
 
           <p className="mt-2 text-sm text-slate-400">
-            Select a scenario to evaluate the detection engine.
+            Choose a scenario and observe simulated file activity.
           </p>
 
           <div className="mt-6 grid gap-4 md:grid-cols-2">
@@ -176,7 +208,7 @@ export default function DemoLab() {
               onClick={() => runSimulation("suspicious")}
               className={`${button} bg-red-600 text-white hover:bg-red-500`}
             >
-              Simulate Suspicious Activity
+              Simulate Ransomware Attack
             </button>
           </div>
 
@@ -185,6 +217,67 @@ export default function DemoLab() {
               {error}
             </p>
           )}
+        </section>
+
+        <section className={panel}>
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-xl font-semibold">Virtual Files</h2>
+
+            <button
+              disabled={loading}
+              onClick={() => {
+                setResult(null);
+                setError("");
+              }}
+              className="rounded-lg border border-slate-700 px-4 py-2 text-sm text-cyan-300 disabled:opacity-50"
+            >
+              Reset Simulation
+            </button>
+          </div>
+
+          <div className="mt-5 grid grid-cols-2 gap-4 md:grid-cols-3">
+            {virtualFiles.length === 0 ? (
+              ["Report.pdf", "Notes.txt", "Project.xlsx",
+               "Photo.jpg", "Assignment.docx", "Backup.zip"].map(name => (
+                <div key={name}
+                  className="rounded-xl border border-slate-700 bg-slate-950 p-5 text-center">
+                  <FileIcon />
+                  <p className="mt-3 break-all text-sm">{name}</p>
+                  <p className="mt-2 text-xs text-slate-400">
+                    Example file
+                  </p>
+                </div>
+              ))
+            ) : (
+              virtualFiles.map(event => {
+                const suspicious = event.operation === "rename" ||
+                  event.filename.endsWith(".demo_locked");
+
+                return (
+                  <div key={event.event_id}
+                    className={`rounded-xl border p-5 text-center ${
+                      suspicious
+                        ? "border-red-500/50 bg-red-500/10"
+                        : "border-cyan-500/30 bg-cyan-500/5"
+                    }`}>
+                    <FileIcon locked={suspicious} />
+                    <p className="mt-3 break-all text-sm">
+                      {event.filename}
+                    </p>
+                    <p className={`mt-2 text-xs capitalize ${
+                      suspicious ? "text-red-400" : "text-cyan-400"
+                    }`}>
+                      Simulated {event.operation}
+                    </p>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          <p className="mt-4 text-xs text-slate-500">
+            Virtual activity only. No personal files are accessed.
+          </p>
         </section>
 
         {loading && (
@@ -394,32 +487,7 @@ export default function DemoLab() {
           </div>
         )}
 
-        <section className="mt-8 grid gap-4 md:grid-cols-3">
-          {[
-            {
-              title: "Rapid File Modification",
-              description: "Detect repeated file changes within a short time window.",
-            },
-            {
-              title: "Rapid File Renaming",
-              description: "Identify unusual concentrations of rename activity.",
-            },
-            {
-              title: "Suspicious Extensions",
-              description: "Identify demonstration extensions associated with simulated ransomware.",
-            },
-          ].map((item) => (
-            <div key={item.title} className={panel}>
-              <h3 className="font-semibold text-cyan-400">
-                {item.title}
-              </h3>
 
-              <p className="mt-3 text-sm leading-relaxed text-slate-400">
-                {item.description}
-              </p>
-            </div>
-          ))}
-        </section>
 
 
     <details className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">

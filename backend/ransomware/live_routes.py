@@ -1,6 +1,8 @@
 from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, StrictBool
 
 from .live_monitor import live_monitor
+from .download_worker import download_worker
 from .safe_test import run_safe_test
 from .alert_history import alert_history
 from .live_evidence import generate_live_evidence
@@ -13,22 +15,38 @@ router = APIRouter(
 )
 
 
+class MonitoringRequest(BaseModel):
+    mode: str = "sandbox"
+    folder: str | None = None
+    consent: StrictBool = False
+    scan_downloads: StrictBool = False
+
+
 @router.post("/start")
-def start_monitoring():
+def start_monitoring(config: MonitoringRequest = MonitoringRequest()):
     try:
-        live_monitor.start()
+        live_monitor.start(
+            config.mode,
+            config.folder,
+            config.consent,
+            config.scan_downloads
+        )
 
         return {
             "success": True,
             "monitoring": live_monitor.is_running(),
-            "message": "Sandbox monitoring started",
-            "scope": "Dedicated sandbox only"
+            "message": "Folder monitoring started",
+            "scope": live_monitor.mode
         }
 
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    except RuntimeError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
     except Exception as error:
         raise HTTPException(
             status_code=500,
-            detail="Unable to start sandbox monitoring"
+            detail="Unable to start folder monitoring"
         ) from error
 
 
@@ -53,7 +71,7 @@ def monitoring_status():
 
     return {
         "monitoring": running,
-        "scope": "Dedicated sandbox only",
+        "scope": live_monitor.mode,
         "detection": result if running else None
     }
 
@@ -121,3 +139,14 @@ def safe_activity_test(scenario: str):
             status_code=409,
             detail=str(error)
         ) from error
+
+
+@router.get("/downloads")
+def download_results():
+    results = download_worker.get_results()
+
+    return {
+        "enabled": live_monitor.scan_downloads,
+        "total": len(results),
+        "results": results
+    }
