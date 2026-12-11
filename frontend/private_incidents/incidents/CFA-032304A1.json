@@ -1,0 +1,9 @@
+{
+  "id": "CFA-032304A1",
+  "incidentType": "financial_fraud",
+  "description": "Someone transferred money from my bank account without my permission. I also shared my banking OTP with the caller, and now I am worried that my bank account has been compromised.",
+  "incidentDate": "2026-12-08",
+  "isOngoing": "yes",
+  "createdAt": "2026-12-08T17:33:21.816Z",
+  "status": "OPEN"
+}
