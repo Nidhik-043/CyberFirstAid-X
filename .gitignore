@@ -15,6 +15,14 @@ downloads/
 eggs/
 .eggs/
 lib/
+# Track the frontend modules imported by the evidence and emergency routes.
+!/frontend/lib/
+/frontend/lib/*
+!/frontend/lib/audit.ts
+!/frontend/lib/emergency/
+/frontend/lib/emergency/*
+!/frontend/lib/emergency/api.ts
+!/frontend/lib/emergency/types.ts
 lib64/
 parts/
 sdist/
@@ -221,3 +229,17 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# CyberFirstAid local database and test artifacts
+/backend/.runtime/
+/backend/.test-db-*/
+/backend/*.db
+/backend/*.db-*
+/backend/*.sqlite
+/backend/*.sqlite-*
+/backend/*.sqlite3
+/backend/*.sqlite3-*
+!/backend/cyberfirstaid.db
+
+# Private authenticated records
+/frontend/private_owned_records/

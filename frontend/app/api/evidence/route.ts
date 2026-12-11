@@ -1,10 +1,27 @@
-﻿import { NextResponse } from "next/server";
+import { ownerDirectory, trustedOrigin } from "../../../lib/session-server";
+import { NextResponse } from "next/server";
 import { createHash, randomUUID } from "crypto";
 import { mkdir, readFile, readdir, writeFile } from "fs/promises";
 import path from "path";
 import { recordAuditEvent } from "../../../lib/audit";
 
 export async function POST(request: Request) {
+  const ownerRoot = await ownerDirectory();
+
+  if (!ownerRoot) {
+    return NextResponse.json(
+      { error: "Authentication required" },
+      { status: 401 }
+    );
+  }
+
+  if (!trustedOrigin(request)) {
+    return NextResponse.json(
+      { error: "Origin rejected" },
+      { status: 403 }
+    );
+  }
+
   try {
     const formData = await request.formData();
     const file = formData.get("file");
@@ -22,7 +39,7 @@ export async function POST(request: Request) {
       }
 
       const incidentPath = path.join(
-        process.cwd(),
+        ownerRoot,
         "private_incidents",
         "incidents",
         `${incidentId}.json`
@@ -71,7 +88,7 @@ export async function POST(request: Request) {
     const sha256 = createHash("sha256").update(buffer).digest("hex");
     const id = randomUUID();
 
-    const baseDirectory = path.join(process.cwd(), "private_evidence");
+    const baseDirectory = path.join(ownerRoot, "private_evidence");
     const filesDirectory = path.join(baseDirectory, "files");
     const metadataDirectory = path.join(baseDirectory, "metadata");
 
@@ -97,7 +114,7 @@ export async function POST(request: Request) {
       "utf8"
     );
 
-    await recordAuditEvent({
+    await recordAuditEvent(ownerRoot, {
       evidenceId: id,
       event: "UPLOAD",
       result: "SUCCESS",
@@ -114,10 +131,21 @@ export async function POST(request: Request) {
   }
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  const ownerRoot = await ownerDirectory();
+
+  if (!ownerRoot) {
+    return NextResponse.json(
+      { error: "Authentication required" },
+      { status: 401 }
+    );
+  }
+
+  void request;
+
   try {
     const metadataDirectory = path.join(
-      process.cwd(),
+      ownerRoot,
       "private_evidence",
       "metadata"
     );
@@ -159,4 +187,3 @@ export async function GET() {
     });
   }
 }
-

@@ -1,10 +1,27 @@
-﻿import { NextResponse } from "next/server";
+import { ownerDirectory, trustedOrigin } from "../../../../lib/session-server";
+import { NextResponse } from "next/server";
 import { createHash } from "crypto";
-import { readFile } from "fs/promises";
+import { readFile, writeFile } from "fs/promises";
 import path from "path";
 import { recordAuditEvent } from "../../../../lib/audit";
 
 export async function POST(request: Request) {
+  const ownerRoot = await ownerDirectory();
+
+  if (!ownerRoot) {
+    return NextResponse.json(
+      { error: "Authentication required" },
+      { status: 401 }
+    );
+  }
+
+  if (!trustedOrigin(request)) {
+    return NextResponse.json(
+      { error: "Origin rejected" },
+      { status: 403 }
+    );
+  }
+
   try {
     const body = await request.json();
     const id = body.id;
@@ -13,7 +30,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid evidence ID" }, { status: 400 });
     }
 
-    const baseDirectory = path.join(process.cwd(), "private_evidence");
+    const baseDirectory = path.join(ownerRoot, "private_evidence");
     const metadataPath = path.join(baseDirectory, "metadata", `${id}.json`);
     const metadata = JSON.parse(await readFile(metadataPath, "utf8"));
 
@@ -27,7 +44,16 @@ export async function POST(request: Request) {
     const currentHash = createHash("sha256").update(buffer).digest("hex");
     const isIntact = currentHash === metadata.sha256;
 
-    await recordAuditEvent({
+    metadata.status = isIntact ? "VERIFIED" : "MODIFIED";
+    metadata.lastVerifiedAt = new Date().toISOString();
+
+    await writeFile(
+      metadataPath,
+      JSON.stringify(metadata, null, 2),
+      "utf8"
+    );
+
+    await recordAuditEvent(ownerRoot, {
       evidenceId: id,
       event: "VERIFICATION",
       result: isIntact ? "VERIFIED" : "MODIFIED",

@@ -1,15 +1,30 @@
+import { ownerDirectory, trustedOrigin } from "../../../lib/session-server";
 import { NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { mkdir, readdir, readFile, writeFile } from "fs/promises";
 import path from "path";
 
-const incidentDirectory = path.join(
-  process.cwd(),
-  "private_incidents",
-  "incidents"
-);
+
 
 export async function POST(request: Request) {
+  const ownerRoot = await ownerDirectory();
+
+  if (!ownerRoot) {
+    return NextResponse.json(
+      { error: "Authentication required" },
+      { status: 401 }
+    );
+  }
+
+  if (!trustedOrigin(request)) {
+    return NextResponse.json(
+      { error: "Origin rejected" },
+      { status: 403 }
+    );
+  }
+
+  const incidentDirectory = path.join(ownerRoot, "private_incidents", "incidents");
+
   try {
     const body = await request.json();
 
@@ -95,7 +110,20 @@ export async function POST(request: Request) {
   }
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  const ownerRoot = await ownerDirectory();
+
+  if (!ownerRoot) {
+    return NextResponse.json(
+      { error: "Authentication required" },
+      { status: 401 }
+    );
+  }
+
+  void request;
+
+  const incidentDirectory = path.join(ownerRoot, "private_incidents", "incidents");
+
   try {
     await mkdir(incidentDirectory, { recursive: true });
 

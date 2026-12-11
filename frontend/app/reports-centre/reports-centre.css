@@ -1,0 +1,233 @@
+.cfa-reports-centre {
+  min-height: 100vh;
+  padding: clamp(16px, 4vw, 48px);
+  background: #07111f;
+  color: #e5edf8;
+  font-family: Arial, sans-serif;
+}
+
+.cfa-reports-centre * {
+  box-sizing: border-box;
+}
+
+.cfa-reports-hero {
+  padding: clamp(24px, 5vw, 48px);
+  background: linear-gradient(120deg, #102338, #0b353b);
+  border: 1px solid #31505d;
+  border-radius: 20px;
+}
+
+.cfa-reports-hero > span {
+  color: #5eead4;
+  font-size: 11px;
+  letter-spacing: 2px;
+  font-weight: 700;
+}
+
+.cfa-reports-centre h1 {
+  font-size: clamp(28px, 4vw, 46px);
+  font-weight: 800;
+  margin: 15px 0;
+}
+
+.cfa-reports-centre h2 {
+  font-size: 23px;
+  font-weight: 700;
+  margin-bottom: 16px;
+}
+
+.cfa-reports-centre h3 {
+  font-size: 18px;
+  font-weight: 700;
+  margin: 12px 0;
+}
+
+.cfa-reports-centre p,
+.cfa-reports-centre li {
+  color: #b8c9dc;
+  line-height: 1.7;
+  margin: 10px 0;
+}
+
+.cfa-reports-centre nav,
+.cfa-reports-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.cfa-reports-centre a {
+  color: #5eead4;
+}
+
+.cfa-reports-centre nav a {
+  padding: 11px 15px;
+  border: 1px solid #315766;
+  border-radius: 9px;
+}
+
+.cfa-reports-panel {
+  padding: 24px;
+  margin: 20px 0;
+  background: #101e30;
+  border: 1px solid #263b51;
+  border-radius: 16px;
+}
+
+.cfa-reports-controls,
+.cfa-reports-metrics,
+.cfa-reports-grid {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(200px, 100%), 1fr)
+  );
+  gap: 16px;
+  margin: 20px 0;
+}
+
+.cfa-reports-controls {
+  align-items: end;
+}
+
+.cfa-reports-centre label {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  font-size: 14px;
+}
+
+.cfa-reports-centre input,
+.cfa-reports-centre select {
+  width: 100%;
+  min-height: 45px;
+  padding: 12px;
+  color: #e5edf8;
+  background: #0a1625;
+  border: 1px solid #38516b;
+  border-radius: 8px;
+}
+
+.cfa-reports-centre button {
+  padding: 12px 16px;
+  color: #042f2e;
+  background: #14b8a6;
+  border: none;
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cfa-reports-centre button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.cfa-reports-metrics article,
+.cfa-reports-record {
+  padding: 18px;
+  background: #0b1828;
+  border: 1px solid #2d435a;
+  border-radius: 12px;
+}
+
+.cfa-reports-metrics span {
+  display: block;
+  color: #a5b8ce;
+  text-transform: capitalize;
+}
+
+.cfa-reports-metrics strong,
+.cfa-reports-score {
+  display: block;
+  color: #5eead4;
+  font-size: 30px;
+  margin: 10px 0;
+}
+
+.cfa-reports-record {
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+
+.cfa-reports-field {
+  display: grid;
+  grid-template-columns: minmax(100px, 180px) minmax(0, 1fr);
+  gap: 14px;
+  padding: 10px 0;
+  border-bottom: 1px solid #263b51;
+}
+
+.cfa-reports-field strong {
+  text-transform: capitalize;
+  color: #a5b8ce;
+}
+
+.cfa-reports-field span {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.cfa-reports-table-wrap {
+  overflow-x: auto;
+}
+
+.cfa-reports-centre table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  min-width: 800px;
+}
+
+.cfa-reports-centre th,
+.cfa-reports-centre td {
+  padding: 13px;
+  border-bottom: 1px solid #263b51;
+}
+
+.cfa-reports-centre th {
+  background: #0a1625;
+  color: #5eead4;
+}
+
+.cfa-reports-centre progress {
+  width: 100%;
+  height: 14px;
+  accent-color: #14b8a6;
+}
+
+.cfa-reports-warning,
+.cfa-reports-error,
+.cfa-reports-message {
+  padding: 16px;
+  margin: 16px 0;
+  border-radius: 10px;
+}
+
+.cfa-reports-warning {
+  background: #422f15;
+  color: #fde68a;
+}
+
+.cfa-reports-error {
+  background: #451b24;
+  color: #fecaca;
+}
+
+.cfa-reports-message {
+  background: #103b35;
+  color: #99f6e4;
+}
+
+@media (max-width: 600px) {
+  .cfa-reports-panel {
+    padding: 16px;
+  }
+
+  .cfa-reports-field {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+}

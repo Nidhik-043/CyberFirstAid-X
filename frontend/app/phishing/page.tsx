@@ -59,8 +59,7 @@ type AnalysisResult = {
 };
 
 const API_URL =
-  process.env.NEXT_PUBLIC_API_URL ||
-  "http://127.0.0.1:8000";
+  "/api/backend";
 
 const panel =
   "rounded-2xl border border-slate-800 bg-slate-900/70 p-6";

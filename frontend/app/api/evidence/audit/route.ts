@@ -1,11 +1,23 @@
-﻿import { NextResponse } from "next/server";
+import { ownerDirectory } from "../../../../lib/session-server";
+import { NextResponse } from "next/server";
 import { readFile } from "fs/promises";
 import path from "path";
 
-export async function GET() {
+export async function GET(request: Request) {
+  const ownerRoot = await ownerDirectory();
+
+  if (!ownerRoot) {
+    return NextResponse.json(
+      { error: "Authentication required" },
+      { status: 401 }
+    );
+  }
+
+  void request;
+
   try {
     const logPath = path.join(
-      process.cwd(),
+      ownerRoot,
       "private_evidence",
       "logs",
       "audit.jsonl"

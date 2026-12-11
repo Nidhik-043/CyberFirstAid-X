@@ -15,14 +15,14 @@ from fastapi import (
 
 from sqlalchemy.orm import Session
 
-from database import SessionLocal
+from backend.database import get_db
 
-from emergency.schemas import (
+from backend.emergency.schemas import (
     EmergencyPlanRequest,
     RecoveryTaskUpdate
 )
 
-from emergency.services import (
+from backend.emergency.services import (
     list_categories,
     retrieve_questionnaire,
     retrieve_emergency_contacts,
@@ -39,21 +39,6 @@ router = APIRouter(
     prefix="/api",
     tags=["Personalized Emergency Assistant"]
 )
-
-
-def get_db():
-    """
-    Create a database session for each API request
-    and close it when the request is completed.
-    """
-
-    db = SessionLocal()
-
-    try:
-        yield db
-
-    finally:
-        db.close()
 
 
 # --------------------------------------------------

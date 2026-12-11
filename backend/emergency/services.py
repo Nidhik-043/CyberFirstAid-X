@@ -29,7 +29,7 @@ from ai_module.emergency.action_priority import (
     get_action_summary
 )
 
-from emergency.repository import (
+from backend.emergency.repository import (
     get_incident,
     get_recovery_plan,
     get_recovery_task,

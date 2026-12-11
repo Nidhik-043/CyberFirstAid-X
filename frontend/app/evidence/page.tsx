@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import type { AuditEvent } from "../../lib/audit";
 
 type EvidenceFile = {
   id: string;
@@ -19,6 +20,14 @@ type IncidentOption = {
   status: string;
 };
 
+type EvidenceHistoryItem = {
+  id: string;
+  originalName: string;
+  fileSize: number;
+  uploadedAt: string;
+  sha256: string;
+};
+
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
 const allowedExtensions = [".png", ".jpg", ".jpeg", ".pdf", ".txt"];
@@ -30,10 +39,11 @@ function formatFileSize(bytes: number) {
 }
 
 export default function EvidencePage() {
+  const [error, setError] = useState("");
   const [files, setFiles] = useState<EvidenceFile[]>([]);
-  const [history, setHistory] = useState<any[]>([]);
+  const [history, setHistory] = useState<EvidenceHistoryItem[]>([]);
 const [historyLoading, setHistoryLoading] = useState(true);
-  const [auditEvents, setAuditEvents] = useState<any[]>([]);
+  const [auditEvents, setAuditEvents] = useState<AuditEvent[]>([]);
   const [auditLoading, setAuditLoading] = useState(true);
   const [incidents, setIncidents] = useState<IncidentOption[]>([]);
   const [selectedIncidentId, setSelectedIncidentId] = useState("");
@@ -90,7 +100,6 @@ useEffect(() => {
     loadIncidents();
   }, []);
 
-  const [error, setError] = useState("");
   const [processing, setProcessing] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -345,7 +354,7 @@ useEffect(() => {
           Selected evidence files are uploaded to the application&apos;s server
           and stored in its private evidence directory. Do not upload
           sensitive files unless you are authorized to do so. This prototype
-          does not yet implement user authentication or access control.
+          uses private storage associated with your current session.
         </div>
 
         {error && (
@@ -554,7 +563,3 @@ useEffect(() => {
     </main>
   );
 }
-
-
-
-

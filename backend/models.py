@@ -2,7 +2,7 @@
 from sqlalchemy import Column, Integer, String, Text, Boolean, DateTime, JSON
 from datetime import datetime, timezone
 
-from database import Base
+from backend.database import Base
 
 
 

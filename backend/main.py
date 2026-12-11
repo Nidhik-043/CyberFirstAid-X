@@ -1,5 +1,6 @@
 import sys
 from pathlib import Path
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -10,9 +11,9 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
 # Import database tools
-from database import Base, engine, SessionLocal
-from models import Incident
-import models
+from backend.database import SessionLocal
+from backend.migrations import initialize_database
+from backend.models import Incident
 
 # Import Core Intelligence functions
 from ai_module.src import assess_incident
@@ -20,14 +21,20 @@ from ai_module.src.incident_questions import get_incident_questions
 
 
 # Member 2 - Personalized Cyber Emergency Assistant
-from emergency.routes import router as emergency_router
-from emergency import models as emergency_models
+from backend.emergency.routes import router as emergency_router
+from backend.emergency import models as emergency_models
 
 # Import phishing detection API
-from phishing_api import router as phishing_router
+from backend.phishing_api import router as phishing_router
 
 # Create the FastAPI application
-app = FastAPI(title="CyberFirstAid Backend")
+@asynccontextmanager
+async def lifespan(_app):
+    initialize_database()
+    yield
+
+
+app = FastAPI(title="CyberFirstAid Backend", lifespan=lifespan)
 
 # Register phishing detection endpoints
 app.include_router(phishing_router)
@@ -43,9 +50,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-# Create existing and new database tables
-Base.metadata.create_all(bind=engine)
 
 # Register Member 2's emergency APIs
 app.include_router(emergency_router)
@@ -155,7 +159,17 @@ def analyse_incident(request: IncidentRequest):
             needs_review=result["needs_review"]
         )
 
+        from backend.request_authorization import current_principal
+        from backend.ownership_service import bind_incident
+
+        principal = current_principal.get()
+
+        if principal is None:
+            raise HTTPException(401, "authentication_required")
+
         db.add(new_incident)
+        db.flush()
+        bind_incident(db, new_incident.id, principal)
         db.commit()
         db.refresh(new_incident)
 
@@ -386,3 +400,44 @@ def resolve_incident(incident_id: int):
 
     finally:
         db.close()
+
+# Member 3 - Security Dashboard
+from backend.dashboard_api import router as dashboard_router
+
+app.include_router(dashboard_router)
+
+
+# Member 3 - Incident Management
+from backend.incident_management_api import router as incident_management_router
+
+app.include_router(incident_management_router)
+
+
+# Member 3 - Advanced Emergency Response
+from backend.advanced_response_api import router as advanced_response_router
+app.include_router(advanced_response_router)
+
+
+# Member 3 - Integrated Recovery and Evidence
+from backend.recovery_integration_api import router as recovery_integration_router
+app.include_router(recovery_integration_router)
+
+
+# Member 3 - Security Reporting and Incident History
+from backend.reporting_api import router as reporting_router
+app.include_router(reporting_router)
+
+
+# Step 13: Account authentication
+from backend.auth_api import router as auth_router
+app.include_router(auth_router)
+
+
+# Step 13 Part 2: Temporary guest sessions
+from backend.guest_session_api import router as guest_session_router
+app.include_router(guest_session_router)
+
+
+# Step 13: authenticated platform request boundary
+from backend.request_authorization import ownership_boundary
+app.middleware("http")(ownership_boundary)

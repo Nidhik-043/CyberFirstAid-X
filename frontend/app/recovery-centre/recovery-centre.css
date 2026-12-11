@@ -1,0 +1,211 @@
+.cfa-recovery-centre {
+  min-height: 100vh;
+  padding: clamp(16px, 4vw, 48px);
+  background: #07111f;
+  color: #e5edf8;
+  font-family: Arial, sans-serif;
+}
+
+.cfa-recovery-centre * {
+  box-sizing: border-box;
+}
+
+.cfa-recovery-hero {
+  background: linear-gradient(120deg, #102338, #0b353b);
+  border: 1px solid #31505d;
+  padding: clamp(24px, 5vw, 48px);
+  border-radius: 20px;
+}
+
+.cfa-recovery-hero > span {
+  color: #5eead4;
+  letter-spacing: 2px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.cfa-recovery-centre h1 {
+  font-size: clamp(28px, 4vw, 46px);
+  font-weight: 800;
+  margin: 15px 0;
+}
+
+.cfa-recovery-centre h2 {
+  font-size: 23px;
+  font-weight: 700;
+  margin-bottom: 16px;
+}
+
+.cfa-recovery-centre h3 {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.cfa-recovery-centre p,
+.cfa-recovery-centre li {
+  color: #b8c9dc;
+  line-height: 1.7;
+  margin: 10px 0;
+}
+
+.cfa-recovery-centre a {
+  color: #5eead4;
+}
+
+.cfa-recovery-centre nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.cfa-recovery-centre nav a {
+  padding: 11px 15px;
+  border: 1px solid #315766;
+  border-radius: 9px;
+}
+
+.cfa-recovery-panel {
+  padding: 24px;
+  margin: 20px 0;
+  background: #101e30;
+  border: 1px solid #263b51;
+  border-radius: 16px;
+}
+
+.cfa-recovery-controls,
+.cfa-recovery-grid,
+.cfa-recovery-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 16px;
+  align-items: end;
+  margin: 20px 0;
+}
+
+.cfa-recovery-centre label {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  font-size: 14px;
+}
+
+.cfa-recovery-centre input,
+.cfa-recovery-centre select {
+  width: 100%;
+  padding: 12px;
+  min-height: 45px;
+  color: #e5edf8;
+  background: #0a1625;
+  border: 1px solid #38516b;
+  border-radius: 8px;
+}
+
+.cfa-recovery-centre button {
+  padding: 13px 18px;
+  background: #14b8a6;
+  color: #042f2e;
+  border: none;
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cfa-recovery-centre button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.cfa-recovery-metrics article,
+.cfa-recovery-workflow,
+.cfa-recovery-record {
+  background: #0b1828;
+  border: 1px solid #2d435a;
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.cfa-recovery-metrics span {
+  display: block;
+  color: #a5b8ce;
+  font-size: 13px;
+}
+
+.cfa-recovery-metrics strong,
+.cfa-recovery-percent {
+  display: block;
+  font-size: 30px;
+  color: #5eead4;
+  margin: 10px 0;
+}
+
+.cfa-recovery-grid {
+  align-items: start;
+}
+
+.cfa-recovery-centre progress {
+  width: 100%;
+  height: 14px;
+  accent-color: #14b8a6;
+}
+
+.cfa-recovery-task {
+  display: grid;
+  gap: 7px;
+  padding: 13px 0;
+  border-bottom: 1px solid #263b51;
+}
+
+.cfa-recovery-task span {
+  font-size: 12px;
+  color: #5eead4;
+}
+
+.cfa-recovery-task small {
+  color: #94a3b8;
+}
+
+.cfa-recovery-record {
+  margin: 14px 0;
+  overflow-wrap: anywhere;
+}
+
+.cfa-recovery-record code {
+  display: block;
+  padding: 12px;
+  background: #07111f;
+  color: #99f6e4;
+  border-radius: 7px;
+  margin: 8px 0 15px;
+  overflow-wrap: anywhere;
+}
+
+.cfa-recovery-warning,
+.cfa-recovery-error,
+.cfa-recovery-message {
+  padding: 16px;
+  border-radius: 10px;
+  margin: 16px 0;
+}
+
+.cfa-recovery-warning {
+  background: #422f15;
+  color: #fde68a;
+}
+
+.cfa-recovery-error {
+  background: #451b24;
+  color: #fecaca;
+}
+
+.cfa-recovery-message {
+  background: #103b35;
+  color: #99f6e4;
+}
+
+@media (max-width: 600px) {
+  .cfa-recovery-panel {
+    padding: 16px;
+  }
+}

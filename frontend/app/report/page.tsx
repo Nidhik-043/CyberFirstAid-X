@@ -1,4 +1,3 @@
-﻿
 "use client";
 
 import { useState } from "react";
@@ -10,6 +9,27 @@ type IncidentQuestion = {
   question: string;
   answer_type: string;
   options: string[];
+};
+
+type IncidentReport = {
+  id: string;
+  incidentType: string;
+  incidentDate: string;
+  status: string;
+  isOngoing: string;
+  createdAt: string;
+  description: string;
+};
+
+type ReportEvidence = {
+  incidentId: string | null;
+  originalName: string;
+  id: string;
+  fileType: string;
+  fileSize: number;
+  sha256: string;
+  uploadedAt: string;
+  status: string;
 };
 
 export default function ReportIncident() {
@@ -38,7 +58,7 @@ export default function ReportIncident() {
     setLoadingQuestions(true);
     try {
       const response = await fetch(
-        `http://localhost:8000/api/assessment/questions/${category}`
+        `/api/backend/assessment/questions/${category}`
       );
       const data = await response.json();
 
@@ -111,7 +131,7 @@ export default function ReportIncident() {
       setSubmitted(true);
 
       const assessmentResponse = await fetch(
-        "http://localhost:8000/api/assessment",
+        "/api/backend/assessment",
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -168,11 +188,11 @@ export default function ReportIncident() {
         throw new Error("Unable to retrieve incident or evidence details.");
       }
 
-      const incidentData = await incidentResponse.json();
-      const evidenceData = await evidenceResponse.json();
+      const incidentData: { incidents?: IncidentReport[] } = await incidentResponse.json();
+      const evidenceData: { evidence?: ReportEvidence[] } = await evidenceResponse.json();
 
       const incident = (incidentData.incidents || []).find(
-        (item: any) => item.id === incidentId
+        (item) => item.id === incidentId
       );
 
       if (!incident) {
@@ -180,7 +200,7 @@ export default function ReportIncident() {
       }
 
       const linkedEvidence = (evidenceData.evidence || []).filter(
-        (item: any) => item.incidentId === incidentId
+        (item) => item.incidentId === incidentId
       );
 
       const report = [
@@ -200,7 +220,7 @@ export default function ReportIncident() {
         "",
         `LINKED DIGITAL EVIDENCE (${linkedEvidence.length})`,
         "------------------------",
-        ...linkedEvidence.map((item: any, index: number) =>
+        ...linkedEvidence.map((item, index) =>
           [
             `${index + 1}. ${item.originalName}`,
             `Evidence ID: ${item.id}`,
@@ -442,7 +462,3 @@ export default function ReportIncident() {
     </main>
   );
 }
-
-
-
-

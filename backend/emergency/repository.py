@@ -8,9 +8,9 @@ Database repository for recovery plans and tasks.
 
 from sqlalchemy.orm import Session
 
-from models import Incident
+from backend.models import Incident
 
-from emergency.models import (
+from backend.emergency.models import (
     RecoveryPlan,
     RecoveryTask,
     utc_now
