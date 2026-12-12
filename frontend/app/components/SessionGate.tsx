@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import WorkspaceSidebar from "./WorkspaceSidebar";
 
@@ -32,6 +32,8 @@ export default function SessionGate({
   children: ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const isAccountPage = pathname === "/account";
   const [session, setSession] = useState<Session | null>(null);
   const [checkedPath, setCheckedPath] = useState("");
   const [error, setError] = useState("");
@@ -62,6 +64,16 @@ export default function SessionGate({
     return () => { cancelled = true; };
   }, [pathname]);
 
+  useEffect(() => {
+    if (
+      isAccountPage &&
+      checkedPath === pathname &&
+      session?.active === true
+    ) {
+      router.replace("/dashboard");
+    }
+  }, [isAccountPage, checkedPath, pathname, session, router]);
+
   async function logout() {
     try {
       const response = await fetch("/api/session/logout", {
@@ -79,6 +91,23 @@ export default function SessionGate({
     } catch {
       setError("Logout failed. Please retry.");
     }
+  }
+
+  if (isAccountPage) {
+    if (checkedPath !== pathname || session?.active) {
+      return (
+        <main className="flex min-h-dvh items-center justify-center bg-slate-950 text-slate-300">
+          <div role="status" className="text-center">
+            <p className="mb-3 text-xl font-bold text-cyan-400">
+              CyberFirstAid X
+            </p>
+            <p>Checking your session...</p>
+          </div>
+        </main>
+      );
+    }
+
+    return <>{children}</>;
   }
 
   const protectedPage = privatePages.has(pathname);

@@ -56,8 +56,8 @@ export default function AccountPage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-950 px-6 py-16 text-white">
-      <section className="mx-auto max-w-md rounded-3xl border border-cyan-900 bg-slate-900 p-8">
+    <main className="flex min-h-dvh w-full items-center justify-center bg-slate-950 px-6 py-10 text-white">
+      <section className="mx-auto w-full max-w-md rounded-3xl border border-cyan-900 bg-slate-900 p-8 shadow-2xl">
         <Link href="/" className="font-bold text-cyan-400">
           CyberFirstAid X
         </Link>
