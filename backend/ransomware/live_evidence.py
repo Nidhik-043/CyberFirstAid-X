@@ -1,4 +1,4 @@
-﻿from datetime import datetime, timezone
+from datetime import datetime, timezone
 from uuid import uuid4
 from hashlib import sha256
 
@@ -27,9 +27,9 @@ def generate_live_evidence(alert):
         "DETECTION REASONS\n"
         f"{reasons}\n\n"
         "LIMITATIONS\n"
-        "This report records observed sandbox behaviour.\n"
+        "This report records observed file activity in the selected monitoring scope.\n"
         "It does not confirm a ransomware infection.\n"
-        "No personal files were inspected by this module.\n"
+        "Behaviour monitoring records file event metadata, not file contents.\n"
     )
 
     return {

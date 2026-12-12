@@ -19,6 +19,7 @@ type Detection = {
 
 type Status = {
   monitoring: boolean;
+  scope: string;
   detection: Detection | null;
 };
 
@@ -33,15 +34,18 @@ type Activity = {
 const panel =
   "rounded-2xl border border-slate-800 bg-slate-900/70 p-6";
 
-async function request(path: string, method = "GET") {
+async function request(path: string, method = "GET", body?: object) {
   const response = await fetch(`${API}/${path}`, {
     method,
+    headers: body ? {"Content-Type": "application/json"} : undefined,
+    body: body ? JSON.stringify(body) : undefined,
     cache: "no-store",
     signal: AbortSignal.timeout(5000),
   });
 
   if (!response.ok) {
-    throw new Error(`Request failed (${response.status})`);
+    const data = await response.json().catch(() => ({}));
+    throw new Error(typeof data.detail === "string" ? data.detail : `Request failed (${response.status})`);
   }
 
   return response.json();
@@ -52,6 +56,17 @@ export default function LiveProtection() {
   const [events, setEvents] = useState<Activity[]>([]);
   const [total, setTotal] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState("sandbox");
+  const [folder, setFolder] = useState("");
+  const [consent, setConsent] = useState(false);
+  const [scanDownloads, setScanDownloads] = useState(false);
+  const [downloadResults, setDownloadResults] = useState<{
+    filename: string;
+    risk_score?: number;
+    risk_level?: string;
+    status?: string;
+  }[]>([]);
+  const [scanEnabled, setScanEnabled] = useState(false);
   const [testing, setTesting] = useState(false);
   const [testMessage, setTestMessage] = useState("");
   const [error, setError] = useState("");
@@ -65,15 +80,18 @@ export default function LiveProtection() {
 
     async function refresh() {
       try {
-        const [current, activity, history] = await Promise.all([
+        const [current, activity, history, downloads] = await Promise.all([
           request("status"),
           request("events"),
           request("alerts"),
+          request("downloads"),
         ]);
 
         if (!active) return;
 
         setStatus(current);
+        setDownloadResults(downloads.results);
+        setScanEnabled(downloads.enabled);
         setEvents(activity.events);
         setTotal(activity.total_events);
         setError("");
@@ -112,12 +130,15 @@ export default function LiveProtection() {
     setActionError("");
 
     try {
-      await request(action, "POST");
+      await request(action, "POST", action === "start" ? {
+        mode,
+        folder: mode === "custom" ? folder.trim() : null,
+        consent,
+        scan_downloads: mode === "downloads" && scanDownloads
+      } : undefined);
       setStatus(await request("status"));
-    } catch {
-      setActionError(
-        "Unable to confirm monitoring state. Check the backend."
-      );
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Monitoring request failed");
     } finally {
       setBusy(false);
     }
@@ -186,11 +207,77 @@ export default function LiveProtection() {
         </h2>
 
         <p className="mt-3 text-sm text-slate-400">
-          Watches your dedicated sandbox for unusual file activity.
+          Monitor an authorised folder for unusual file activity.
         </p>
 
+        {!running && (
+          <div className="mx-auto mt-6 max-w-lg space-y-4 text-left">
+            <label className="block text-sm text-slate-300">
+              Monitoring location
+              <select
+                value={mode}
+                disabled={busy || !status}
+                onChange={e => {
+                  setMode(e.target.value);
+                  setScanDownloads(false);
+                  setConsent(false);
+                }}
+                className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 p-3"
+              >
+                <option value="sandbox">Safe Sandbox</option>
+                <option value="downloads">Downloads Folder</option>
+                <option value="custom">My Selected Folder</option>
+              </select>
+            </label>
+
+            {mode === "downloads" && (
+              <label className="flex items-center gap-3 text-sm text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={scanDownloads}
+                  disabled={busy}
+                  onChange={e => setScanDownloads(e.target.checked)}
+                />
+                Allow local read-only analysis of new downloads.
+              </label>
+            )}
+
+            {mode === "custom" && (
+              <input
+                value={folder}
+                disabled={busy}
+                onChange={e => {
+                  setFolder(e.target.value);
+                  setConsent(false);
+                }}
+                placeholder="Enter full folder path"
+                className="w-full rounded-xl border border-slate-700 bg-slate-950 p-3"
+              />
+            )}
+
+            {mode !== "sandbox" && (
+              <label className="flex items-center gap-3 text-sm text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={consent}
+                  disabled={busy}
+                  onChange={e => setConsent(e.target.checked)}
+                />
+                I allow read-only monitoring of this folder.
+              </label>
+            )}
+          </div>
+        )}
+
+        {running && (
+          <p className="mt-4 text-cyan-400">
+            Monitoring: {status?.scope === "custom" ? "Selected Folder" :
+              status?.scope === "downloads" ? "Downloads Folder" : "Safe Sandbox"}
+          </p>
+        )}
+
         <button
-          disabled={busy || testing || !status}
+          disabled={busy || testing || !status || (!running && mode !== "sandbox" && !consent) || (!running && mode === "custom" && !folder.trim())}
           onClick={() => control(running ? "stop" : "start")}
           className={`mt-6 rounded-xl px-8 py-3 font-semibold transition disabled:opacity-50 ${
             running
@@ -206,7 +293,7 @@ export default function LiveProtection() {
         </button>
 
         <p className="mt-4 text-xs text-slate-500">
-          Sandbox only. No system-wide monitoring or blocking.
+          Read-only monitoring. No automatic file modification or blocking.
         </p>
       </section>
 
@@ -217,12 +304,12 @@ export default function LiveProtection() {
 
         <p className="mt-2 text-sm text-slate-400">
           Generate harmless sample activity to check the detection engine.
-          Start Protection first.
+          Available only while monitoring the safe sandbox.
         </p>
 
         <div className="mt-5 grid gap-3 md:grid-cols-2">
           <button
-            disabled={!running || testing || busy}
+            disabled={!running || status?.scope !== "sandbox" || testing || busy}
             onClick={() => runSafeTest("normal")}
             className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 font-semibold text-emerald-400 disabled:opacity-40"
           >
@@ -230,7 +317,7 @@ export default function LiveProtection() {
           </button>
 
           <button
-            disabled={!running || testing || busy}
+            disabled={!running || status?.scope !== "sandbox" || testing || busy}
             onClick={() => runSafeTest("suspicious")}
             className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 font-semibold text-amber-400 disabled:opacity-40"
           >
@@ -315,7 +402,7 @@ export default function LiveProtection() {
       <section className={panel}>
         <h2 className="text-xl font-semibold">Live File Activity</h2>
         <p className="mt-2 text-sm text-slate-400">
-          Actual file events captured inside the sandbox.
+          Actual file events captured in the authorised monitoring folder.
         </p>
 
         {events.length === 0 ? (
@@ -364,6 +451,45 @@ export default function LiveProtection() {
           alertId={lastAlert.alert_id}
         />
       )}
+
+      <section className={panel}>
+        <h2 className="text-xl font-semibold">
+          Automatic Download Analysis
+        </h2>
+
+        <p className="mt-2 text-sm text-slate-400">
+          {scanEnabled ? "Download scanning active" : "Download scanning inactive"}
+        </p>
+
+        {downloadResults.length === 0 ? (
+          <p className="py-6 text-center text-slate-500">
+            No downloads analysed yet.
+          </p>
+        ) : (
+          <div className="mt-4 space-y-3">
+            {[...downloadResults].reverse().map((file, index) => (
+              <div key={index}
+                className="flex items-center justify-between rounded-xl border border-slate-700 p-4">
+                <span className="break-all text-slate-200">
+                  {file.filename}
+                </span>
+                <span className={
+                  file.risk_level === "Low" ? "text-emerald-400" :
+                  file.risk_level === "Medium" ? "text-amber-400" :
+                  file.risk_level ? "text-red-400" : "text-slate-400"
+                }>
+                  {file.risk_level ? `${file.risk_level} - ${file.risk_score}/100` :
+                    file.status ?? "Not assessed"}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <p className="mt-4 text-xs text-slate-500">
+          Heuristic analysis only. Low risk does not guarantee file safety.
+        </p>
+      </section>
 
       <RecoveryPanel />
       <GuidancePanel />
